@@ -112,6 +112,14 @@ Vérifié le 26 novembre 2026, et ça change le statut du service :
    fichier existe encore. Si le disque est réinitialisé, il faudra
    déplacer `data/` vers l'éventuel espace persistant de la box
    avant tout usage réel.
+4. **Bande passante sortante : 100 Go/mois** (limite InstaBox,
+   signalée par Rafael le 27 novembre). C'est la raison du défaut
+   `redirect` : en mode `proxy`, un film de ~2 Go vu une cinquantaine
+   de fois épuiserait le quota du mois ; en `redirect` ou `direct`,
+   un visionnage ne coûte que quelques Ko de listes et de
+   redirections. Il reste un coût sortant unique par vidéo : l'envoi
+   des segments vers TeraBox par le worker (la taille des renditions)
+   — étaler les grosses publications sur le mois si besoin.
 
 ## Après le lancement
 
