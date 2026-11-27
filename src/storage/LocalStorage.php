@@ -41,6 +41,11 @@ final class LocalStorage implements StorageInterface
         return null; // le relais sert le fichier directement
     }
 
+    public function downloadLinks(array $remotePaths): array
+    {
+        return array_fill_keys($remotePaths, null); // idem, en lot
+    }
+
     private function fullPath(string $remotePath): string
     {
         $clean = str_replace(['..', '\\'], ['', '/'], ltrim($remotePath, '/'));

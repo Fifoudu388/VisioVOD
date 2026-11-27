@@ -56,9 +56,12 @@ appel par bloc manquant) → `create` ; lecture via `api/list` +
 ⚠️ **À valider sur un compte de test** : API non officielle, susceptible
 de changer ou de déclencher des contrôles anti-robot. Le pilote lève une
 exception précise à chaque étape pour isoler le maillon qui casse.
-Livraison des segments au choix : `SEGMENT_DELIVERY=proxy` (le serveur
-relaie, la signature reste la seule porte) ou `redirect` (302 vers le
-lien direct, épargne la bande passante).
+Livraison des segments, trois modes (`SEGMENT_DELIVERY`) : `redirect`
+par défaut (302 vers le lien direct TeraBox — la vidéo ne transite pas
+par le serveur), `direct` (les liens TeraBox directement dans la liste
+de lecture, résolus en lot — le serveur n'est plus sollicité pendant la
+lecture, sous réserve des en-têtes CORS du CDN TeraBox) et `proxy`
+(relais complet par le serveur, repli fiable).
 
 ## Installation
 

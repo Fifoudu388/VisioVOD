@@ -48,11 +48,20 @@ function serveMedia(string $publicId, string $renditionName): void
     foreach ($segments as $seg) {
         $max = max($max, (float) $seg['duration']);
     }
+    // Mode « direct » : la liste embarque les liens du stockage lui-même,
+    // résolus en lot. Le lecteur parle alors directement à TeraBox, le
+    // serveur n'est plus sollicité pendant la lecture. Tout segment sans
+    // lien direct retombe sur son adresse signée (redirection ou relais).
+    $links = [];
+    if (env('SEGMENT_DELIVERY', 'redirect') === 'direct') {
+        $links = storage()->downloadLinks(array_column($segments, 'storage_path'));
+    }
     header('Content-Type: application/vnd.apple.mpegurl');
     header('Cache-Control: no-cache');
     echo buildMediaPlaylist(
         $segments,
-        fn ($seg) => signedUrl('/seg/' . $publicId . '/' . $renditionName . '/' . $seg['filename']),
+        fn ($seg) => $links[$seg['storage_path']]
+            ?? signedUrl('/seg/' . $publicId . '/' . $renditionName . '/' . $seg['filename']),
         $max
     );
 }
@@ -97,7 +106,11 @@ function serveSegment(string $publicId, string $renditionName, string $filename)
         http_response_code(502);
         exit('Lien de stockage indisponible.');
     }
-    if (env('SEGMENT_DELIVERY', 'proxy') === 'redirect') {
+    // Défaut « redirect » (et repli du mode « direct ») : le lecteur va
+    // chercher le segment directement chez TeraBox, seuls quelques octets
+    // de redirection passent par le serveur. Le mode « proxy », explicite,
+    // est le seul où le flux vidéo transite par le serveur.
+    if (env('SEGMENT_DELIVERY', 'redirect') !== 'proxy') {
         header('Location: ' . $link, true, 302);
         return;
     }

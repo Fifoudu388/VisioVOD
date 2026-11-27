@@ -23,6 +23,8 @@ final class TeraboxStorage implements StorageInterface
     private string $root;
     private ?string $jsToken = null;
     private ?string $bdstoken = null;
+    /** Liens directs déjà résolus dans cette requête (chemin complet => lien). */
+    private array $linkCache = [];
 
     public function __construct(string $cookie, string $root = '/visiovod')
     {
@@ -130,6 +132,9 @@ final class TeraboxStorage implements StorageInterface
     public function downloadLink(string $remotePath): ?string
     {
         $remote = $this->root . '/' . ltrim($remotePath, '/');
+        if (isset($this->linkCache[$remote])) {
+            return $this->linkCache[$remote];
+        }
         $fsId = $this->findFsId($remote);
         if ($fsId === null) {
             return null;
@@ -137,7 +142,72 @@ final class TeraboxStorage implements StorageInterface
         $res = $this->api('GET', 'https://www.terabox.com/api/download', [
             'fidlist' => json_encode([$fsId]),
         ]);
-        return $res['dlink'][0]['dlink'] ?? null;
+        $link = $res['dlink'][0]['dlink'] ?? null;
+        if (is_string($link)) {
+            $this->linkCache[$remote] = $link;
+        }
+        return $link;
+    }
+
+    /**
+     * Liens directs en lot, pensés pour une liste de lecture entière :
+     * un listage par dossier (paginé), puis un appel download par paquet
+     * de 100 identifiants. Tout échec laisse le lien à null — l'appelant
+     * retombe alors sur l'adresse signée du segment.
+     */
+    public function downloadLinks(array $remotePaths): array
+    {
+        $result = [];
+        $byDir = []; // dossier distant => [chemin complet => chemin d'origine]
+        foreach ($remotePaths as $path) {
+            $remote = $this->root . '/' . ltrim($path, '/');
+            $result[$path] = $this->linkCache[$remote] ?? null;
+            if ($result[$path] === null) {
+                $byDir[dirname($remote)][$remote] = $path;
+            }
+        }
+        foreach ($byDir as $dir => $items) {
+            try {
+                $fidToRemote = [];
+                $page = 1;
+                do {
+                    $res = $this->api('GET', 'https://www.terabox.com/api/list', [
+                        'dir'   => $dir,
+                        'order' => 'name',
+                        'num'   => '1000',
+                        'page'  => (string) $page,
+                    ]);
+                    $list = $res['list'] ?? [];
+                    foreach ($list as $item) {
+                        if (isset($items[$item['path'] ?? ''])) {
+                            $fidToRemote[(int) $item['fs_id']] = $item['path'];
+                        }
+                    }
+                    $page++;
+                } while (count($list) === 1000 && count($fidToRemote) < count($items) && $page <= 20);
+                foreach (array_chunk(array_keys($fidToRemote), 100) as $chunk) {
+                    try {
+                        $dl = $this->api('GET', 'https://www.terabox.com/api/download', [
+                            'fidlist' => json_encode($chunk),
+                        ]);
+                        foreach ($dl['dlink'] ?? [] as $entry) {
+                            $fid = isset($entry['fs_id']) ? (int) $entry['fs_id'] : null;
+                            $link = $entry['dlink'] ?? null;
+                            if ($fid !== null && isset($fidToRemote[$fid]) && is_string($link)) {
+                                $remote = $fidToRemote[$fid];
+                                $this->linkCache[$remote] = $link;
+                                $result[$items[$remote]] = $link;
+                            }
+                        }
+                    } catch (Throwable) {
+                        // Paquet ignoré : ces segments retomberont sur l'adresse signée.
+                    }
+                }
+            } catch (Throwable) {
+                // Dossier ignoré : même repli.
+            }
+        }
+        return $result;
     }
 
     // -- Interne -----------------------------------------------------------
@@ -199,6 +269,11 @@ final class TeraboxStorage implements StorageInterface
         $ch = curl_init($full);
         $options = [
             CURLOPT_RETURNTRANSFER => true,
+            // Délais stricts : un TeraBox qui ne répond pas ne doit pas
+            // bloquer la génération d'une liste de lecture — l'appelant
+            // retombe sur les adresses signées.
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT => 30,
             CURLOPT_HTTPHEADER     => [
                 'Cookie: ' . $this->cookie,
                 'Referer: https://www.terabox.com/',
@@ -229,6 +304,8 @@ final class TeraboxStorage implements StorageInterface
         $ch = curl_init('https://www.terabox.com/');
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT => 15,
             CURLOPT_FOLLOWLOCATION => true,
             CURLOPT_HTTPHEADER     => ['Cookie: ' . $this->cookie],
             CURLOPT_USERAGENT      => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
