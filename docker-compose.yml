@@ -1,0 +1,38 @@
+# VisioVOD tout-en-un — pensé pour le VPS InstaBox (Docker présent,
+# 4 vCPU / 8 Gio), mais valable sur n'importe quel VPS Docker.
+#   docker compose up -d --build
+services:
+  web:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./data:/var/www/html/data
+      - ./.env:/var/www/html/.env:ro
+  worker:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    command: php worker/worker.php
+    volumes:
+      - ./data:/var/www/html/data
+      - ./.env:/var/www/html/.env:ro
+    depends_on:
+      - web
+  # Tunnel Cloudflare : branche ton domaine sur le service sans ouvrir
+  # de port (connexion sortante). Optionnel, activé par le profil :
+  #   docker compose --profile tunnel up -d
+  # Dans le tableau Cloudflare Zero Trust, le tunnel doit router
+  # ton (sous-)domaine vers http://web:80 — et APP_URL prend cette
+  # adresse publique, stable même si le lien InstaBox change.
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    profiles: ["tunnel"]
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      - web
