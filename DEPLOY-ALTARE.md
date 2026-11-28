@@ -29,6 +29,15 @@ constructions d'images y sont trop lourdes.
 
 ## 2. Connexion et état des lieux
 
+Constaté à la création du Sandbox « VisioVOD » le 28 novembre 2026
+(Ubuntu 24.04.5, Stockholm, pool accordé : 4 GiB de RAM, 125 % CPU,
+40 GiB) : le Sandbox est **lui-même un conteneur** (image Pelican) —
+pas de Docker utilisable dedans, la bonne voie est donc le repli sans
+Docker (§ 3b). Sa bannière de démarrage confirme que **tout ce qui est
+installé et tous les fichiers persistent d'un redémarrage à l'autre**,
+et le démarrage passe par un script `./.sandbox/start.sh` — l'endroit
+où accrocher la relance automatique de VisioVOD (§ 5).
+
 Se connecter en SSH (console web du panneau ou identifiants fournis),
 puis vérifier :
 
@@ -49,10 +58,14 @@ tmux new -d -s dockerd 'dockerd > /var/log/dockerd.log 2>&1'
 ## Déploiement direct depuis GitHub (sans Sandbox)
 
 La console propose aussi une « app » déployée depuis GitHub, reconstruite
-à chaque push. C'est plus simple, mais VisioVOD n'est pas un site PHP
-ordinaire — il lui faut **deux processus** (le site et le worker ffmpeg)
-et un **dossier `data/` persistant** (base SQLite, transit des envois).
-Ce mode ne tient que si les deux conditions suivantes sont réunies :
+à chaque push. **Constaté le 28 novembre 2026 : la liste des
+environnements proposés (Node.js, Static site, Bun, Python, Go, Rust)
+ne contient pas PHP — ce mode est donc inutilisable pour VisioVOD.**
+Indépendamment de ça, VisioVOD n'est pas un site PHP ordinaire — il lui
+faut **deux processus** (le site et le worker ffmpeg) et un **dossier
+`data/` persistant** (base SQLite, transit des envois). Si un
+environnement PHP apparaît un jour, ce mode ne tiendra que si les deux
+conditions suivantes sont réunies :
 
 - **Commande de démarrage** : si le panneau permet de la choisir,
   indiquer `bash deploy/altare-start.sh`. Ce script (ajouté au projet
