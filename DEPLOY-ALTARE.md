@@ -46,6 +46,30 @@ tmux new -d -s dockerd 'dockerd > /var/log/dockerd.log 2>&1'
 
 — ou via la commande de démarrage du panneau, s'il en propose une.
 
+## Déploiement direct depuis GitHub (sans Sandbox)
+
+La console propose aussi une « app » déployée depuis GitHub, reconstruite
+à chaque push. C'est plus simple, mais VisioVOD n'est pas un site PHP
+ordinaire — il lui faut **deux processus** (le site et le worker ffmpeg)
+et un **dossier `data/` persistant** (base SQLite, transit des envois).
+Ce mode ne tient que si les deux conditions suivantes sont réunies :
+
+- **Commande de démarrage** : si le panneau permet de la choisir,
+  indiquer `bash deploy/altare-start.sh`. Ce script (ajouté au projet
+  le 28 novembre 2026) lance le worker en arrière-plan avec relance
+  automatique et sert le site au premier plan sur le port `$PORT`.
+  Les réglages se font par les **variables d'environnement du
+  panneau** — `env.php` leur donne la priorité sur le fichier `.env`,
+  donc pas de `.env` à écrire.
+- **ffmpeg présent** dans l'environnement d'exécution : sinon le
+  script le crie dans les journaux et les vidéos restent « en file »
+  pour toujours. C'est le premier point à vérifier dans les logs.
+- **Persistance de `data/`** : inconnue a priori sur ce mode. Test :
+  créer un compte, envoyer une courte vidéo, puis pousser un commit
+  quelconque pour forcer une reconstruction — si la vidéo et le compte
+  ont disparu, le disque est éphémère et ce mode est à abandonner au
+  profit du Sandbox (§ 3a/3b).
+
 ## 3a. Installation avec Docker (RAM ≥ 1 Go)
 
 ```bash
