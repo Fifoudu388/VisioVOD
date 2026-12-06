@@ -24,6 +24,7 @@ function claimJob(PDO $pdo): ?array
 {
     $stmt = $pdo->query("SELECT * FROM jobs WHERE status = 'pending' ORDER BY id ASC LIMIT 1");
     $job = $stmt->fetch();
+    $stmt->closeCursor(); // libère l'instantané de lecture avant l'UPDATE
     if ($job === false) {
         return null;
     }
@@ -53,11 +54,35 @@ function removeDir(string $dir): void
     rmdir($dir);
 }
 
+/**
+ * Un travail en échec ne doit pas laisser la source ni les segments
+ * partiels sur le disque : 20 Go sur le VPS, une vidéo peut en peser 2.
+ */
+function cleanupFailedJob(PDO $pdo, int $videoId): void
+{
+    $stmt = $pdo->prepare('SELECT public_id, staging_path FROM videos WHERE id = :id');
+    $stmt->execute([':id' => $videoId]);
+    $video = $stmt->fetch();
+    $stmt->closeCursor();
+    if ($video === false) {
+        return;
+    }
+    removeDir(dirname(__DIR__) . '/data/work/' . $video['public_id']);
+    if (!empty($video['staging_path']) && is_file($video['staging_path'])) {
+        @unlink($video['staging_path']);
+    }
+    $pdo->prepare('UPDATE videos SET staging_path = NULL WHERE id = :id')->execute([':id' => $videoId]);
+}
+
 function processJob(PDO $pdo, array $job): void
 {
     $stmt = $pdo->prepare('SELECT * FROM videos WHERE id = :id');
     $stmt->execute([':id' => $job['video_id']]);
     $video = $stmt->fetch();
+    // Sans closeCursor(), la transaction de lecture reste ouverte pendant
+    // tout l'encodage : la moindre écriture du site ensuite fait échouer la
+    // nôtre immédiatement (SQLITE_BUSY_SNAPSHOT, sans attendre busy_timeout).
+    $stmt->closeCursor();
     if ($video === false || empty($video['staging_path']) || !is_file($video['staging_path'])) {
         throw new RuntimeException('Vidéo ou fichier source introuvable.');
     }
@@ -154,6 +179,7 @@ do {
     } catch (Throwable $ex) {
         dbNow($pdo, (int) $job['video_id'], 'error', substr($ex->getMessage(), 0, 500));
         finishJob($pdo, (int) $job['id'], 'error', substr($ex->getMessage(), 0, 500));
+        cleanupFailedJob($pdo, (int) $job['video_id']);
         fwrite(STDERR, '[visiovod] échec : ' . $ex->getMessage() . "\n");
     }
 } while (!$once);

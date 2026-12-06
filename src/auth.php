@@ -40,7 +40,9 @@ function authRegister(string $email, string $password): array
     }
     $stmt = db()->prepare('SELECT id FROM users WHERE email = :e');
     $stmt->execute([':e' => $email]);
-    if ($stmt->fetch()) {
+    $existing = $stmt->fetch();
+    $stmt->closeCursor(); // sinon l'INSERT qui suit peut être refusé (BUSY)
+    if ($existing) {
         return ['ok' => false, 'error' => 'Un compte existe déjà avec cette adresse.'];
     }
     $stmt = db()->prepare('INSERT INTO users (email, password_hash) VALUES (:e, :p)');

@@ -8,6 +8,7 @@ function findVideoByPublicId(string $publicId): ?array
     $stmt = db()->prepare('SELECT * FROM videos WHERE public_id = :p');
     $stmt->execute([':p' => $publicId]);
     $video = $stmt->fetch();
+    $stmt->closeCursor(); // évite de garder un instantané de lecture
     return $video === false ? null : $video;
 }
 
@@ -22,7 +23,9 @@ function userUsage(int $userId): array
 {
     $stmt = db()->prepare('SELECT COUNT(*) AS n, COALESCE(SUM(size_bytes),0) AS total FROM videos WHERE user_id = :u');
     $stmt->execute([':u' => $userId]);
-    return $stmt->fetch();
+    $usage = $stmt->fetch();
+    $stmt->closeCursor();
+    return $usage;
 }
 
 function createVideo(int $userId, string $title, string $originalName, string $stagingPath, int $size): array
@@ -32,7 +35,9 @@ function createVideo(int $userId, string $title, string $originalName, string $s
         $publicId = newPublicId();
         $stmt = $pdo->prepare('SELECT id FROM videos WHERE public_id = :p');
         $stmt->execute([':p' => $publicId]);
-    } while ($stmt->fetch());
+        $taken = $stmt->fetch();
+        $stmt->closeCursor();
+    } while ($taken);
 
     $stmt = $pdo->prepare(
         'INSERT INTO videos (user_id, public_id, title, original_name, staging_path, status, size_bytes)

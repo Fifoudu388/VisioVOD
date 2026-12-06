@@ -87,8 +87,32 @@ Trois précisions qui comptent :
   `UPLOAD_MAX_BYTES=2147483648` (2 Gio par vidéo — la zone d'attente
   et le dossier de travail vivent sur la box le temps de l'encodage),
   et surveiller `data/` : le worker efface la source et son dossier
-  de travail dès qu'une vidéo est prête, mais un encodage en échec
-  peut laisser des traces à nettoyer.
+  de travail dès qu'une vidéo est prête — et fait de même quand
+  l'encodage échoue, donc il n'y a plus de traces à nettoyer à la main.
+
+## Base SQLite et worker : à ne pas défaire en touchant au code
+
+**Le schéma n'est plus rejoué à chaque requête.** `database/schema.sql`
+n'est exécuté qu'à la création de la base (détection de la table
+`users`). C'est ce qui supprime un verrou d'écriture par page servie, et
+sans quoi le worker échoue sur « database is locked » quand il écrit
+pendant qu'un utilisateur navigue. La contrepartie à connaître : une
+table ajoutée au schéma ne sera **pas** créée sur une base existante.
+Pour faire évoluer une base déjà en service, passer la migration à la
+main sur `data/visiovod.sqlite` (`CREATE TABLE` / `ALTER TABLE`), ou
+supprimer la base pour repartir de zéro — au prix des comptes et des
+vidéos.
+
+**Trois `PRAGMA` sont posés à chaque connexion** dans `src/db.php` :
+`journal_mode=WAL`, `busy_timeout=5000` et `foreign_keys=ON`. Le site et
+le worker écrivent dans le même fichier `data/visiovod.sqlite` ; sans
+ces réglages, le second écrivain est refusé immédiatement.
+
+**Un encodage en échec ne laisse plus de traces.** Le worker efface la
+source et son dossier de travail aussi bien quand la vidéo est prête
+que quand l'encodage échoue. Il n'y a donc plus rien à nettoyer à la
+main dans `data/` : la vidéo reste dans le tableau de bord avec le
+statut « Erreur » et le message de ffprobe/ffmpeg.
 
 ## Ce qu'InstaBox impose — à assumer en connaissance de cause
 

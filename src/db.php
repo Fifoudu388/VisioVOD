@@ -33,21 +33,35 @@ function db(): PDO
         // sans WAL ni délai d'attente, le second reçoit immédiatement
         // SQLITE_BUSY (« database is locked »). Et SQLite n'applique les
         // clés étrangères déclarées que si on le demande explicitement.
-        $pdo->query('PRAGMA journal_mode = WAL')->fetchColumn();
+        $mode = $pdo->query('PRAGMA journal_mode = WAL');
+        $mode->fetchColumn();
+        $mode->closeCursor();
         $pdo->exec('PRAGMA busy_timeout = 5000');
         $pdo->exec('PRAGMA foreign_keys = ON');
     }
-    $schema = file_get_contents(dirname(__DIR__) . '/database/schema.sql');
-    foreach (array_filter(array_map('trim', explode(';', $schema))) as $stmt) {
-        if (!str_contains($stmt, '--')) {
-            $pdo->exec($stmt);
-            continue;
-        }
-        // Retire les lignes de commentaires avant d'exécuter.
-        $lines = array_filter(explode("\n", $stmt), fn ($l) => !str_starts_with(trim($l), '--'));
-        $sql = trim(implode("\n", $lines));
-        if ($sql !== '') {
-            $pdo->exec($sql);
+    // Le schéma n'est exécuté qu'à la création de la base. Le rejouer à
+    // chaque requête prenait un verrou d'écriture par page : pendant un
+    // envoi, le worker échouait alors sur « database is locked ». Une
+    // évolution du schéma demande désormais une migration explicite.
+    $needsSchema = true;
+    if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') {
+        $check = $pdo->query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'users'");
+        $needsSchema = (int) $check->fetchColumn() === 0;
+        $check->closeCursor();
+    }
+    if ($needsSchema) {
+        $schema = file_get_contents(dirname(__DIR__) . '/database/schema.sql');
+        foreach (array_filter(array_map('trim', explode(';', $schema))) as $stmt) {
+            if (!str_contains($stmt, '--')) {
+                $pdo->exec($stmt);
+                continue;
+            }
+            // Retire les lignes de commentaires avant d'exécuter.
+            $lines = array_filter(explode("\n", $stmt), fn ($l) => !str_starts_with(trim($l), '--'));
+            $sql = trim(implode("\n", $lines));
+            if ($sql !== '') {
+                $pdo->exec($sql);
+            }
         }
     }
     return $pdo;

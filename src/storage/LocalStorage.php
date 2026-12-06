@@ -28,6 +28,15 @@ final class LocalStorage implements StorageInterface
         if (is_file($path)) {
             unlink($path);
         }
+        // Retire les dossiers devenus vides (qualité, puis vidéo) : sans ça,
+        // chaque vidéo supprimée laissait son arborescence fantôme.
+        $dir = dirname($path);
+        while ($dir !== $this->baseDir && str_starts_with($dir, $this->baseDir . '/')) {
+            if (!@rmdir($dir)) {
+                break;
+            }
+            $dir = dirname($dir);
+        }
     }
 
     public function localPath(string $remotePath): ?string
