@@ -91,20 +91,48 @@ TERABOX_COOKIE='...' php tests/test_terabox.php # pilote TeraBox, compte de test
 find . -name '*.php' -exec php -l {} \;
 ```
 
-Vérifié le 27 novembre 2026 :
+### Vérifié le 6 décembre 2026 — bout en bout, stockage local
+
+PHP 8.5.8 + ffmpeg 7.0.2, serveur intégré lancé avec les limites de
+`deploy/php.ini` :
+
+- **Lint** : `php -l` sur les 34 fichiers, aucune erreur.
+- **Parcours nominal** : inscription, envoi d'une source 1080p de
+  18,5 Mo **en 3 morceaux de 8 Mio**, worker ffmpeg (`mode copy`,
+  init + 4 segments), statut « Prête », affiche extraite.
+- **Lecture** : master playlist (1920x1080), media playlist, `init.mp4`
+  et segment signé servis en 200 ; recombinaison init + segment relue
+  par ffprobe → H.264 1080p + AAC.
+- **Signature** : segment sans `exp`/`sig` → **403**, signature
+  falsifiée → **403**.
+- **Transcodage** : source MPEG-4 + MP3 → `mode adaptive`, 3 qualités
+  (720p / 480p / 360p), playlist et segment en 200 pour chacune.
+- **Charge** : worker en cours d'encodage + 25 inscriptions et
+  25 lectures simultanées → aucune erreur, aucun « database is locked ».
+- **Échec contrôlé** : fichier non vidéo → statut « Erreur » avec le
+  message ffprobe, source et fichiers de travail effacés.
+- **Suppression** : stockage vidé (fichiers et dossiers), master → 404,
+  aucun résidu dans `data/`.
+
+Deux défauts trouvés et corrigés à cette occasion : le worker échouait
+sur « database is locked » dès qu'il écrivait pendant un envoi
+(instantané de lecture resté ouvert pendant ffmpeg), et un encodage en
+échec laissait sa source et ses segments partiels sur le disque. Les
+précautions à ne pas défaire sont décrites dans `DEPLOY.md`.
+
+### Vérifié le 27 novembre 2026
 
 - **Encodeur** : les 4 modes sur fichiers réels — `copy` (H.264+AAC),
   `audio_fix` (H.264+MP3), `adaptive` (MPEG-4), `hybrid` (H.264 à
   8,4 Mb/s en 360p : originale en phase 1, 360p réencodée en phase 2) ;
   cas « images-clés à 15 s » → `adaptive`.
-- **Bout en bout** (stockage local) : inscription, envoi par morceaux,
-  worker, tableau de bord « Prête », master et media playlists signées,
-  segment servi et recombiné (init + segment = flux H.264/AAC valide),
-  segment sans signature → **403**, affiche servie.
 - **Bug trouvé et corrigé grâce au test** : le chemin SQLite relatif
   était résolu selon le script appelé (`public/` et `public/api/`
   ouvraient deux bases différentes). `src/db.php` résout désormais tout
   chemin relatif depuis la racine du projet.
+
+Reste à faire quand un compte de test TeraBox sera disponible :
+`tests/test_terabox.php` (envoi, lien direct, suppression).
 
 ## Limites et suite
 
