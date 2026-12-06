@@ -15,15 +15,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $error = $result['error'];
 }
 $title = 'Se connecter';
+$mainClass = 'wrap wrap--narrow';
 require __DIR__ . '/partials/header.php';
 ?>
-<h1>Se connecter</h1>
-<?php if ($error): ?><p class="alert"><?= e($error) ?></p><?php endif; ?>
-<form method="post" class="form">
-  <input type="hidden" name="csrf" value="<?= e(csrfToken()) ?>">
-  <label>Adresse e-mail <input type="email" name="email" required autocomplete="email"></label>
-  <label>Mot de passe <input type="password" name="password" required autocomplete="current-password"></label>
-  <button class="btn" type="submit">Se connecter</button>
-</form>
-<p>Pas encore de compte ? <a href="/register.php">Créer un compte</a></p>
+<div class="auth">
+  <div class="auth__card">
+    <h1>Content de vous revoir</h1>
+    <p class="muted">Connectez-vous pour retrouver vos vidéos.</p>
+    <?php if ($error): ?><p class="alert"><?= e($error) ?></p><?php endif; ?>
+    <form method="post" class="form">
+      <input type="hidden" name="csrf" value="<?= e(csrfToken()) ?>">
+      <label class="field">Adresse e-mail
+        <input type="email" name="email" required autocomplete="email">
+      </label>
+      <label class="field">Mot de passe
+        <input type="password" name="password" required autocomplete="current-password">
+      </label>
+      <button class="btn btn--wide" type="submit">Se connecter</button>
+    </form>
+    <p class="auth__alt">Pas encore de compte ? <a href="/register.php">Créer un compte</a></p>
+  </div>
+</div>
 <?php require __DIR__ . '/partials/footer.php'; ?>
