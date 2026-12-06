@@ -34,19 +34,27 @@ if ($video === null) {
     color: #dfe4f2; font-family: system-ui, sans-serif; text-align: center;
     padding: 1rem; max-width: 36ch; line-height: 1.5;
   }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
   @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
 </style>
 </head>
 <body>
 <?php if ($video['status'] !== 'ready'): ?>
-  <div class="msg">Cette vidéo est en cours de préparation…<br>Revenez dans un instant.</div>
+  <main>
+    <h1 class="sr-only"><?= e($video['title']) ?></h1>
+    <div class="msg">Cette vidéo est en cours de préparation…<br>Revenez dans un instant.</div>
+  </main>
 <?php else: ?>
-  <div class="player">
+  <main class="player">
+    <h1 class="sr-only"><?= e($video['title']) ?></h1>
     <video id="player" controls playsinline preload="metadata"
            poster="/poster/<?= e($video['public_id']) ?>"
            data-master="/hls/<?= e($video['public_id']) ?>/master.m3u8"></video>
     <div class="loader" id="loader" aria-hidden="true"><span class="spinner"></span></div>
-  </div>
+  </main>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js" defer></script>
   <script src="/assets/player.js" defer></script>
 <?php endif; ?>

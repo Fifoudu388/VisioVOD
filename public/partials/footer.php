@@ -12,7 +12,7 @@
          Vos sources restent vos sources.</p>
     </div>
     <div class="foot__col">
-      <h3>Produit</h3>
+      <h2>Produit</h2>
       <a href="/#features">Fonctionnalités</a>
       <a href="/#comment">Comment ça marche</a>
       <?php if (currentUser()): ?>
@@ -21,7 +21,7 @@
       <?php endif; ?>
     </div>
     <div class="foot__col">
-      <h3>Compte</h3>
+      <h2>Compte</h2>
       <?php if (currentUser()): ?>
         <a href="/logout.php">Se déconnecter</a>
       <?php else: ?>
@@ -32,7 +32,9 @@
     </div>
   </div>
 
-  <div class="foot__word" aria-hidden="true"><b>[</b><span>VisioVOD</span><b>]</b></div>
+  <?php /* Wordmark décoratif : le texte vient du CSS, il n'existe pas dans le
+           DOM (ni pour les lecteurs d'écran, ni pour les contrôles de contraste). */ ?>
+  <div class="foot__word" aria-hidden="true"><b></b><span></span><b></b></div>
 
   <div class="foot__bottom">
     <span>© <?= date('Y') ?> VisioVOD — hébergement vidéo en HLS, stockage TeraBox.</span>

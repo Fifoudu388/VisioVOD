@@ -53,6 +53,15 @@ body {
 
 a { color: var(--accent); text-decoration: none; transition: color .15s var(--ease); }
 a:hover { color: #5438e6; }
+/* Liens au fil du texte : soulignés, sinon seule la couleur les distingue
+   du reste de la phrase (WCAG 1.4.1 — « utilisation de la couleur »). */
+p a, .auth__alt a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .18em;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+p a:hover, .auth__alt a:hover { text-decoration-color: currentColor; }
 
 h1, h2, h3 { margin: 0 0 .5em; line-height: 1.08; letter-spacing: -.035em; font-weight: 800; }
 h1 { font-size: clamp(2.6rem, 1.4rem + 4.6vw, 4.1rem); font-weight: 900; letter-spacing: -.045em; }
@@ -478,7 +487,7 @@ input[type="text"]:focus, input[type="email"]:focus, input[type="password"]:focu
   display: grid; grid-template-columns: 1.4fr repeat(2, minmax(120px, 1fr)); gap: 1.6rem;
 }
 .foot__brand p { margin: .6rem 0 0; font-size: .85rem; color: var(--ink-3); max-width: 30ch; }
-.foot__col h3 { font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); margin-bottom: .6rem; }
+.foot__col h2 { font-size: .78rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 .6rem; }
 .foot__col a { display: block; color: var(--ink-2); font-size: .88rem; padding: .18rem 0; }
 .foot__col a:hover { color: var(--ink); }
 .foot__bottom {
@@ -498,10 +507,13 @@ input[type="text"]:focus, input[type="email"]:focus, input[type="password"]:focu
   font-size: clamp(3.2rem, 12vw, 9.5rem); font-weight: 900; letter-spacing: -.06em;
   line-height: .9; color: var(--ink); opacity: .07;
 }
+.foot__word span::before { content: "VisioVOD"; }
 .foot__word b {
   color: var(--accent); font-weight: 900; font-size: clamp(2.4rem, 8vw, 6rem);
   line-height: .8; opacity: .32;
 }
+.foot__word b:first-child::before { content: "["; }
+.foot__word b:last-child::before { content: "]"; }
 
 /* ---------- Animations ---------- */
 
