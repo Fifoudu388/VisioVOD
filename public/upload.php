@@ -9,7 +9,7 @@ require __DIR__ . '/partials/header.php';
 <h1>Envoyer une vidéo</h1>
 <p class="muted">Formats acceptés : <?= e(env('UPLOAD_ALLOWED_EXT', 'mp4,mkv,webm,mov,avi,m4v,ts')) ?> —
    jusqu'à <?= humanBytes(envInt('UPLOAD_MAX_BYTES', 4294967296)) ?>. L'envoi se fait par morceaux :
-   il reprend proprement même sur une connexion moyenne.</p>
+   une connexion moyenne suffit.</p>
 <form class="form" id="upload-form">
   <label>Titre <input type="text" id="f-title" maxlength="200" placeholder="Le nom de fichier sera utilisé si vide"></label>
   <label>Fichier vidéo <input type="file" id="f-file" accept="video/*,.mkv,.ts" required></label>

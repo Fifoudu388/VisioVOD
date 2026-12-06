@@ -18,28 +18,24 @@ if (preg_match('#^/embed/([a-z0-9]+)$#', $uri, $m)) {
 if (preg_match('#^/hls/([a-z0-9]+)/master\.m3u8$#', $uri, $m)) {
     require dirname(__DIR__) . '/src/bootstrap.php';
     require dirname(__DIR__) . '/src/hls/serve.php';
-    authStart();
     serveMaster($m[1]);
     return true;
 }
 if (preg_match('#^/hls/([a-z0-9]+)/([a-z0-9]+)\.m3u8$#', $uri, $m)) {
     require dirname(__DIR__) . '/src/bootstrap.php';
     require dirname(__DIR__) . '/src/hls/serve.php';
-    authStart();
     serveMedia($m[1], $m[2]);
     return true;
 }
 if (preg_match('#^/seg/([a-z0-9]+)/([a-z0-9]+)/([a-zA-Z0-9._-]+)$#', $uri, $m)) {
     require dirname(__DIR__) . '/src/bootstrap.php';
     require dirname(__DIR__) . '/src/hls/serve.php';
-    authStart();
     serveSegment($m[1], $m[2], $m[3]);
     return true;
 }
 if (preg_match('#^/poster/([a-z0-9]+)$#', $uri, $m)) {
     require dirname(__DIR__) . '/src/bootstrap.php';
     require dirname(__DIR__) . '/src/hls/serve.php';
-    authStart();
     servePoster($m[1]);
     return true;
 }

@@ -1,4 +1,4 @@
--- VisioVOD — schéma de base (SQLite / MySQL, SQL volontairement portable)
+-- VisioVOD — schéma de base (SQLite uniquement : syntaxe propre à SQLite)
 
 CREATE TABLE IF NOT EXISTS users (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,

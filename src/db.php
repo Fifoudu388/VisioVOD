@@ -28,6 +28,15 @@ function db(): PDO
         PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
     ]);
+    if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') {
+        // Deux processus écrivent dans la même base (le site et le worker) :
+        // sans WAL ni délai d'attente, le second reçoit immédiatement
+        // SQLITE_BUSY (« database is locked »). Et SQLite n'applique les
+        // clés étrangères déclarées que si on le demande explicitement.
+        $pdo->query('PRAGMA journal_mode = WAL')->fetchColumn();
+        $pdo->exec('PRAGMA busy_timeout = 5000');
+        $pdo->exec('PRAGMA foreign_keys = ON');
+    }
     $schema = file_get_contents(dirname(__DIR__) . '/database/schema.sql');
     foreach (array_filter(array_map('trim', explode(';', $schema))) as $stmt) {
         if (!str_contains($stmt, '--')) {

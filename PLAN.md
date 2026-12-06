@@ -10,8 +10,8 @@ sur TeraBox, et il reçoit un lecteur embed prêt à coller partout.
 
 1. **Inscription** — e-mail + mot de passe, rien d'autre.
 2. **Envoi** — il choisit sa vidéo, lui donne un titre. L'envoi part par
-   morceaux de 8 Mo avec barre de progression (reprend proprement sur
-   une connexion moyenne). Limites : formats vidéo courants, 4 Go max,
+   morceaux de 8 Mo avec barre de progression (utilisable sur une
+   connexion moyenne). Limites : formats vidéo courants, 4 Go max,
    quota par compte.
 3. **Préparation** — la vidéo apparaît dans son tableau de bord avec un
    statut honnête : *En file → Encodage… → Prête*. Selon la source :

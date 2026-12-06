@@ -1,0 +1,10 @@
+# Ce qui ne doit jamais entrer dans l'image : secrets, historique, données.
+# Sans ce fichier, `COPY . /var/www/html/` gravait le vrai .env (cookie
+# TeraBox, secret de signature, jeton du tunnel) dans les couches Docker.
+.env
+.git
+.gitignore
+data/
+tests/
+*.sqlite
+*.md

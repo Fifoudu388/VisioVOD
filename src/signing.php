@@ -12,13 +12,20 @@ function signingSecret(): string
     return env('STREAM_SIGNING_SECRET', '') ?? '';
 }
 
+/** Vrai si un secret réel est configuré (ni vide, ni le placeholder livré). */
+function signingConfigured(): bool
+{
+    $secret = signingSecret();
+    return $secret !== '' && $secret !== 'change-moi-par-une-longue-chaine-aleatoire';
+}
+
 function signPath(string $path, ?int $ttl = null): array
 {
     $exp = time() + ($ttl ?? envInt('STREAM_LINK_TTL', 43200));
-    $secret = signingSecret();
-    if ($secret === '' || $secret === 'change-moi-par-une-longue-chaine-aleatoire') {
+    if (!signingConfigured()) {
         return ['exp' => $exp, 'sig' => ''];
     }
+    $secret = signingSecret();
     $sig = hash_hmac('sha256', $path . '|' . $exp, $secret);
     return ['exp' => $exp, 'sig' => $sig];
 }
@@ -34,10 +41,10 @@ function signedUrl(string $path, ?int $ttl = null): string
 
 function verifySignedPath(string $path, int $exp, string $sig): bool
 {
-    $secret = signingSecret();
-    if ($secret === '' || $secret === 'change-moi-par-une-longue-chaine-aleatoire') {
-        return true; // signature désactivée en développement
+    if (!signingConfigured()) {
+        return true; // désactivée : bootstrap.php refuse ce cas en production
     }
+    $secret = signingSecret();
     if ($exp < time()) {
         return false;
     }

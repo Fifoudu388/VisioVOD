@@ -14,6 +14,10 @@ set -u
 cd "$(dirname "$0")/.."
 mkdir -p data/run data/logs data/staging data/storage
 
+# Le serveur PHP intégré ne lit pas deploy/php.ini : sans ces limites,
+# upload_max_filesize reste à 2M et PHP rejette les morceaux de 8 Mio.
+PHP_INI_OPTS="-d upload_max_filesize=16M -d post_max_size=20M -d memory_limit=256M -d max_execution_time=120"
+
 PORT="${PORT:-8080}"
 
 # Sans ffmpeg, le worker ne peut rien encoder : les vidéos resteraient
@@ -32,4 +36,4 @@ fi
 ) &
 
 echo "VisioVOD : site sur le port $PORT, worker en arrière-plan."
-exec php -S "0.0.0.0:$PORT" -t public public/router.php
+exec php $PHP_INI_OPTS -S "0.0.0.0:$PORT" -t public public/router.php

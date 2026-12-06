@@ -65,12 +65,13 @@ lecture, sous réserve des en-têtes CORS du CDN TeraBox) et `proxy`
 
 ## Installation
 
-Prérequis serveur : PHP 8.1+ avec `pdo_sqlite` (ou MySQL), `curl`,
+Prérequis serveur : PHP 8.1+ avec `pdo_sqlite`, `curl`,
 `ffmpeg` + `ffprobe` sur la machine du worker.
 
 ```bash
 cp .env.example .env      # remplir APP_URL et STREAM_SIGNING_SECRET
-php -S localhost:8000 -t public public/router.php   # développement
+# -d … : le serveur intégré ne lit pas deploy/php.ini (morceaux de 8 Mio)
+php -d upload_max_filesize=16M -d post_max_size=20M -S localhost:8000 -t public public/router.php   # développement
 php worker/worker.php                                # worker, en parallèle
 ```
 

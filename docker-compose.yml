@@ -17,6 +17,10 @@ services:
       context: .
       dockerfile: deploy/Dockerfile
     restart: unless-stopped
+    # Même utilisateur que le site : en root, le worker créait des fichiers
+    # que www-data ne pouvait ensuite ni modifier ni supprimer. Le dossier
+    # data/ doit appartenir à l'uid 33 — deploy/entrypoint.sh s'en charge.
+    user: "33:33"
     command: php worker/worker.php
     volumes:
       - ./data:/var/www/html/data
