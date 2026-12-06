@@ -92,16 +92,28 @@ Trois précisions qui comptent :
 
 ## Base SQLite et worker : à ne pas défaire en touchant au code
 
-**Le schéma n'est plus rejoué à chaque requête.** `database/schema.sql`
-n'est exécuté qu'à la création de la base (détection de la table
-`users`). C'est ce qui supprime un verrou d'écriture par page servie, et
-sans quoi le worker échoue sur « database is locked » quand il écrit
-pendant qu'un utilisateur navigue. La contrepartie à connaître : une
-table ajoutée au schéma ne sera **pas** créée sur une base existante.
-Pour faire évoluer une base déjà en service, passer la migration à la
-main sur `data/visiovod.sqlite` (`CREATE TABLE` / `ALTER TABLE`), ou
-supprimer la base pour repartir de zéro — au prix des comptes et des
-vidéos.
+**Le schéma passe par des migrations, plus par un rejeu à chaque
+requête.** Les fichiers de `database/migrations/` sont appliqués une
+seule fois, dans l'ordre de leur nom, et notés dans la table
+`schema_migrations`. Quand tout est à jour, le coût par requête se
+limite à une lecture et à un listage de dossier : aucun verrou
+d'écriture, sans quoi le worker échoue sur « database is locked » quand
+il écrit pendant qu'un utilisateur navigue.
+
+Pour faire évoluer la base, ajouter un fichier numéroté — par exemple
+`database/migrations/002_signalements.sql` — puis rien d'autre : il
+s'appliquera au premier accès. Trois règles :
+
+- **ne jamais modifier une migration déjà appliquée** : en ajouter une
+  nouvelle à la suite ;
+- **sauvegarder avant** : arrêter le worker puis copier
+  `data/visiovod.sqlite` (avec WAL, un `cp` pendant l'activité peut être
+  incohérent), ou `sqlite3 data/visiovod.sqlite ".backup data/backup.sqlite"` ;
+- **vérifier avec `php database/migrate.php --status`**, puis appliquer à
+  la main avec `php database/migrate.php` si besoin.
+
+Un fichier est joué en une seule transaction : s'il échoue, il est annulé
+entièrement et la base reste dans son état précédent.
 
 **Trois `PRAGMA` sont posés à chaque connexion** dans `src/db.php` :
 `journal_mode=WAL`, `busy_timeout=5000` et `foreign_keys=ON`. Le site et
