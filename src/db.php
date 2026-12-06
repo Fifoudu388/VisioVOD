@@ -140,9 +140,6 @@ function applyMigrations(PDO $pdo): void
     if ($isSqlite) {
         $pdo->exec('PRAGMA foreign_keys = OFF'); // interdit dans une transaction
     }
-    // Budget d'attente d'un migrateur concurrent : busy_timeout ne couvre que
-    // 5 s et une migration lourde peut durer plus longtemps.
-    $deadline = microtime(true) + 20.0;
     try {
         foreach ($pending as $file) {
             $version = basename($file);
@@ -150,6 +147,10 @@ function applyMigrations(PDO $pdo): void
             if (trim($sql) === '') {
                 throw new RuntimeException('Migration vide : ' . $version);
             }
+            // Budget d'attente remis à zéro pour chaque fichier : une migration
+            // lente ne doit pas manger le temps d'attente des suivantes.
+            // (busy_timeout ne couvre que 5 s.)
+            $deadline = microtime(true) + 20.0;
             // Un fichier = une transaction : en cas d'échec, rien n'est appliqué.
             if (!acquireMigrationsLock($pdo, $isSqlite, $version, $deadline)) {
                 continue; // un autre processus a appliqué ce fichier pendant l'attente
